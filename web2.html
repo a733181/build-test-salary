@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>萬金游食品-員工薪資明細表</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; background: #f4f4f4; padding: 20px; color: #333; }
+        .container { background: #fff; width: 95%; max-width: 750px; margin: 0 auto; padding: 30px; border: 1px solid #ddd; position: relative; box-shadow: 0 0 15px rgba(0,0,0,0.1); }
+        .header-box { display: flex; align-items: center; justify-content: center; margin-bottom: 30px; border-bottom: 4px double #000; padding-bottom: 10px; }
+        .month-input { width: 50px; font-size: 24px; text-align: center; border: none; border-bottom: 2px solid #000; outline: none; margin-right: 5px; font-weight: bold; background: transparent; }
+        .header { font-size: 28px; letter-spacing: 6px; font-weight: bold; }
+        .grid-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 15px; }
+        .col { display: flex; flex-direction: column; }
+        label { font-size: 13px; margin-bottom: 4px; font-weight: bold; color: #555; }
+        .label-small { font-weight: normal; font-size: 11px; color: #777; }
+        .val-hint { color: #d9534f; font-weight: normal; font-size: 11px; }
+        input { border: 1px solid #ccc; padding: 8px; font-size: 14px; border-radius: 4px; transition: border 0.3s; width: 100%; box-sizing: border-box; }
+        input:focus { border-color: #007bff; outline: none; }
+        input[readonly] { background-color: #f9f9f9; color: #666; border: 1px solid #eee; }
+        .section-title { font-size: 18px; margin-top: 30px; margin-bottom: 15px; font-weight: bold; border-left: 5px solid #000; padding-left: 12px; background: #f8f9fa; padding-top: 5px; padding-bottom: 5px; }
+        .summary-box { background: #fffaf0; padding: 15px; border-radius: 8px; border: 1px dashed #ccc; margin-top: 10px; }
+        .summary-item { margin-bottom: 6px; font-size: 15px; display: flex; justify-content: space-between; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+        .formula-hint { font-size: 11px; color: #666; line-height: 1.6; margin-top: 10px; }
+        .total-row { display: flex; align-items: center; justify-content: flex-end; margin-top: 5px; font-weight: bold; font-size: 16px; }
+        .total-display { border-bottom: 3px double #000; min-width: 120px; margin-left: 10px; text-align: right; padding-right: 5px; color: #d9534f; }
+        .final-total-section { margin-top: 30px; padding: 20px; border: 2px solid #000; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+        .final-amount { font-size: 32px; color: #0056b3; font-weight: bold; }
+        .btn-container { text-align: center; margin-top: 20px; }
+        .print-btn { padding: 12px 30px; font-size: 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .print-btn:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+<div class="container" id="salary-form">
+    <div class="header-box">
+        <input type="text" class="month-input" id="monthVal" placeholder=" "> <span style="font-size: 24px; font-weight: bold; margin-right: 15px;">月</span>
+        <div class="header">萬金游食品員工薪資明細表</div>
+    </div>
+    <div class="grid-row" style="grid-template-columns: 1fr 1fr 1fr auto;">
+        <div class="col" style="grid-column: 4;">
+            <label>製表日期</label>
+            <input type="date" id="reportDate">
+        </div>
+    </div>
+    <div class="grid-row">
+        <div class="col"><label>姓名</label><input type="text" id="userName" placeholder="請輸入姓名"></div>
+        <div class="col"><label>到職日期</label><input type="date" id="hireDate" onchange="calculate()"></div>
+    </div>
+    <div class="section-title">薪資與扣款 (每月 5 日發放)</div>
+    <div class="grid-row">
+        <div class="col"><label>底薪 <span class="label-small">底薪+年資加幾=投保金額</span></label><input type="number" id="baseSalary" oninput="calculate()" placeholder="0"></div>
+        <div class="col"><label>年資加幾</label><input type="number" id="seniorityBonus" readonly></div>
+        <div class="col"><label>勞保自付額</label><input type="number" id="laborSelf" readonly></div>
+        <div class="col"><label>健保自付額</label><input type="number" id="healthSelf" readonly></div>
+    </div>
+    <div class="grid-row">
+        <div class="col"><label>事假天數 <span id="offRateText" class="val-hint">(0)</span></label><input type="number" id="offDays" oninput="calculate()" value="0"></div>
+        <div class="col"><label>病假天數 <span id="sickRateText" class="val-hint">(0)</span></label><input type="number" id="sickDays" oninput="calculate()" value="0"></div>
+        <div class="col"><label>特休已休天數</label><input type="number" id="alUsed" oninput="calculate()" value="0"></div>
+        <div class="col"><label>特休剩餘天數 <span id="alRateText" class="val-hint">(0)</span></label><input type="number" id="alRemain" readonly></div>
+    </div>
+    <div class="summary-box">
+        <div class="summary-item"><span>薪資加總 (含年資)：</span><span id="dispSalary">0</span></div>
+        <div class="summary-item"><span>勞健保自負額總計：</span><span id="dispInsDeduct">0</span></div>
+        <div class="summary-item"><span>事假扣款：</span><span id="dispOffDeduct">0</span></div>
+        <div class="summary-item"><span>病假扣款：</span><span id="dispSickDeduct">0</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+            <div class="formula-hint">事假扣款 = 底薪 ÷ 30日 × 請假天數<br>病假扣款 = 底薪 ÷ 30日 ÷ 2(病假半薪) × 請假天數<br>特休未休完補金額 = 底薪 ÷ 30日</div>
+            <div class="total-row"><span>5日發薪小計：</span><div class="total-display" id="total5th">0</div></div>
+        </div>
+    </div>
+    <div class="section-title">獎金與扣款 (每月 10 日發放)</div>
+    <div class="grid-row">
+        <div class="col"><label>全勤獎金</label><input type="number" id="bonusAtt" oninput="calculate()" value="0"></div>
+        <div class="col"><label>工作獎金</label><input type="number" id="bonusWork" oninput="calculate()" value="0"></div>
+        <div class="col"><label>績效獎金</label><input type="number" id="bonusPerf" oninput="calculate()" value="0"></div>
+        <div class="col"><label>遲到分鐘</label><input type="number" id="lateMin" oninput="calculate()" value="0"></div>
+    </div>
+    <div class="summary-box">
+        <div class="summary-item"><span>全勤獎金結算：</span><span id="dispAttSettle">0</span></div>
+        <div class="summary-item"><span>工作獎金結算：</span><span id="dispWorkSettle">0</span></div>
+        <div class="summary-item"><span>績效獎金：</span><span id="dispPerfSettle">0</span></div>
+        <div class="summary-item"><span>遲到扣款：</span><span id="dispLateDeduct">0</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+            <div class="formula-hint">全勤獎金結算 = 全勤獎金 - (全勤 ÷ 30日) × 請假天數<br>工作獎金結算 = 工作獎金 - (工作 ÷ 30日) × 事假天數 - (工作 ÷ 30 ÷ 2(病假半薪)) × 病假天數</div>
+            <div class="total-row"><span>10日獎金小計：</span><div class="total-display" id="total10th">0</div></div>
+        </div>
+    </div>
+    <div class="final-total-section">
+        <span style="font-size: 20px; font-weight: bold;">本月實領總計：</span>
+        <span class="final-amount" id="finalTotal">NT$ 0</span>
+    </div>
+</div>
+<div class="btn-container">
+    <button class="print-btn" onclick="downloadPDF()">下載PDF</button>
+</div>
+<script>
+    document.getElementById('reportDate').valueAsDate = new Date();
+
+    const insTable = [
+        {limit:24000,labor:600,health:458},{limit:25250,labor:632,health:458},
+        {limit:26400,labor:660,health:458},{limit:27600,labor:690,health:458},
+        {limit:28590,labor:715,health:458},{limit:29500,labor:738,health:458},
+        {limit:30300,labor:758,health:470},{limit:31800,labor:795,health:493},
+        {limit:33300,labor:833,health:516},{limit:34800,labor:870,health:540},
+        {limit:36300,labor:908,health:563},{limit:38200,labor:955,health:592},
+        {limit:40100,labor:1002,health:622},{limit:42000,labor:1050,health:651},
+        {limit:43900,labor:1098,health:681},{limit:45800,labor:1145,health:710}
+    ];
+
+    function downloadPDF() {
+        const name = document.getElementById('userName').value || "員工";
+        const month = document.getElementById('monthVal').value || "X";
+
+        // 收集 input 值
+        const fields = {};
+        document.querySelectorAll('input').forEach(el => { if (el.id) fields[el.id] = el.value; });
+
+        // 收集 span 顯示值
+        const spanIds = ['dispSalary','dispInsDeduct','dispOffDeduct','dispSickDeduct','total5th',
+                         'dispAttSettle','dispWorkSettle','dispPerfSettle','dispLateDeduct',
+                         'total10th','finalTotal','offRateText','sickRateText','alRateText'];
+        const spans = {};
+        spanIds.forEach(id => { const el = document.getElementById(id); if(el) spans[id] = el.innerText; });
+
+        const win = window.open('', '_blank');
+        if (!win) { alert('請允許彈出視窗後再試'); return; }
+
+        const printStyle = `
+            <style>
+            @page { size: A4 portrait; margin: 6mm; }
+            * { box-sizing: border-box; }
+            body { font-family: "Microsoft JhengHei","PingFang TC",sans-serif; background: white; margin: 0; padding: 0; color: #333; }
+            .container { background:#fff; width:100%; padding:16px; }
+            .header-box { display:flex; align-items:center; justify-content:center; margin-bottom:16px; border-bottom:4px double #000; padding-bottom:8px; }
+            .month-input { width:40px; font-size:20px; text-align:center; border:none; border-bottom:2px solid #000; font-weight:bold; background:transparent; }
+            .header { font-size:22px; letter-spacing:4px; font-weight:bold; }
+            .grid-row { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:8px; }
+            .col { display:flex; flex-direction:column; }
+            label { font-size:11px; margin-bottom:3px; font-weight:bold; color:#555; }
+            .label-small { font-weight:normal; font-size:9px; color:#777; }
+            .val-hint { color:#d9534f; font-weight:normal; font-size:9px; }
+            input { border:1px solid #ccc; padding:5px; font-size:12px; border-radius:3px; width:100%; }
+            input[readonly] { background-color:#f9f9f9; color:#666; border:1px solid #eee; }
+            .section-title { font-size:14px; margin-top:14px; margin-bottom:8px; font-weight:bold; border-left:4px solid #000; padding-left:8px; background:#f8f9fa; padding-top:3px; padding-bottom:3px; }
+            .summary-box { background:#fffaf0; padding:10px; border-radius:6px; border:1px dashed #ccc; margin-top:6px; }
+            .summary-item { margin-bottom:4px; font-size:12px; display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding-bottom:3px; }
+            .formula-hint { font-size:9px; color:#666; line-height:1.5; margin-top:6px; }
+            .total-row { display:flex; align-items:center; justify-content:flex-end; margin-top:4px; font-weight:bold; font-size:13px; }
+            .total-display { border-bottom:3px double #000; min-width:100px; margin-left:8px; text-align:right; padding-right:4px; color:#d9534f; }
+            .final-total-section { margin-top:16px; padding:14px; border:2px solid #000; display:flex; justify-content:space-between; align-items:center; }
+            .final-amount { font-size:26px; color:#0056b3; font-weight:bold; }
+            .btn-container { display:none; }
+            </style>
+        `;
+
+        // 取原始 body HTML，移除按鈕
+        let bodyHTML = document.body.innerHTML;
+        bodyHTML = bodyHTML.replace(/<div class="btn-container">[\s\S]*?<\/div>\s*$/, '');
+
+        win.document.open();
+        win.document.write(`<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8">${printStyle}</head><body>${bodyHTML}</body></html>`);
+        win.document.close();
+
+        win.onload = function() {
+            // 回填 input 值
+            Object.entries(fields).forEach(([id, val]) => {
+                const el = win.document.getElementById(id);
+                if (el) el.value = val;
+            });
+            // 回填 span 值
+            Object.entries(spans).forEach(([id, txt]) => {
+                const el = win.document.getElementById(id);
+                if (el) el.innerText = txt;
+            });
+            win.document.title = `${month}月份薪資明細-${name}`;
+            setTimeout(() => win.print(), 400);
+        };
+    }
+
+    function calculate() {
+        const hireDateVal = document.getElementById('hireDate').value;
+        const base = parseFloat(document.getElementById('baseSalary').value) || 0;
+        const offDays = parseFloat(document.getElementById('offDays').value) || 0;
+        const sickDays = parseFloat(document.getElementById('sickDays').value) || 0;
+        const dayRate = Math.round(base/30);
+        const sickHalfRate = Math.round(base/30/2);
+        document.getElementById('offRateText').innerText = `(${dayRate})`;
+        document.getElementById('sickRateText').innerText = `(${sickHalfRate})`;
+        document.getElementById('alRateText').innerText = `(${dayRate})`;
+
+        let seniorityBonus = 0, entitledAL = 0;
+        if (hireDateVal) {
+            const hire = new Date(hireDateVal), now = new Date();
+            let years = now.getFullYear() - hire.getFullYear();
+            let m = now.getMonth() - hire.getMonth();
+            if (m < 0 || (m === 0 && now.getDate() < hire.getDate())) years--;
+            if (years >= 1) seniorityBonus = years * 500;
+            const diffMonths = (now.getFullYear()-hire.getFullYear())*12 + (now.getMonth()-hire.getMonth());
+            const totalMonths = diffMonths + (now.getDate() < hire.getDate() ? -1 : 0);
+            if (totalMonths >= 120) entitledAL = 15 + Math.min(15, Math.floor((totalMonths-120)/12));
+            else if (totalMonths >= 60) entitledAL = 15;
+            else if (totalMonths >= 36) entitledAL = 14;
+            else if (totalMonths >= 24) entitledAL = 10;
+            else if (totalMonths >= 12) entitledAL = 7;
+            else if (totalMonths >= 6) entitledAL = 3;
+        }
+        document.getElementById('seniorityBonus').value = seniorityBonus;
+        const alUsed = parseFloat(document.getElementById('alUsed').value) || 0;
+        document.getElementById('alRemain').value = entitledAL - alUsed;
+
+        const target = base + seniorityBonus;
+        let labor = 0, health = 0;
+        if (target > 0) {
+            let row = insTable.find(r => target <= r.limit) || insTable[insTable.length-1];
+            labor = row.labor; health = row.health;
+        }
+        document.getElementById('laborSelf').value = labor;
+        document.getElementById('healthSelf').value = health;
+
+        const offDeduct = Math.round((base/30)*offDays);
+        const sickDeduct = Math.round((base/30/2)*sickDays);
+        const total5th = (base+seniorityBonus) - (labor+health) - offDeduct - sickDeduct;
+
+        document.getElementById('dispSalary').innerText = (base+seniorityBonus).toLocaleString();
+        document.getElementById('dispInsDeduct').innerText = (labor+health).toLocaleString();
+        document.getElementById('dispOffDeduct').innerText = offDeduct.toLocaleString();
+        document.getElementById('dispSickDeduct').innerText = sickDeduct.toLocaleString();
+        document.getElementById('total5th').innerText = Math.round(total5th).toLocaleString();
+
+        const bAtt = parseFloat(document.getElementById('bonusAtt').value)||0;
+        const bWork = parseFloat(document.getElementById('bonusWork').value)||0;
+        const bPerf = parseFloat(document.getElementById('bonusPerf').value)||0;
+        const lateM = parseFloat(document.getElementById('lateMin').value)||0;
+        const totalLeave = offDays + sickDays;
+        const settleAtt = bAtt - (bAtt/30*totalLeave);
+        const settleWork = bWork - (bWork/30*offDays) - (bWork/30/2*sickDays);
+        const lateDeduct = (base/30/8/60)*lateM;
+        const total10th = Math.max(0,settleAtt) + Math.max(0,settleWork) + bPerf - lateDeduct;
+
+        document.getElementById('dispAttSettle').innerText = Math.round(Math.max(0,settleAtt)).toLocaleString();
+        document.getElementById('dispWorkSettle').innerText = Math.round(Math.max(0,settleWork)).toLocaleString();
+        document.getElementById('dispPerfSettle').innerText = bPerf.toLocaleString();
+        document.getElementById('dispLateDeduct').innerText = Math.round(lateDeduct).toLocaleString();
+        document.getElementById('total10th').innerText = Math.round(total10th).toLocaleString();
+        document.getElementById('finalTotal').innerText = "NT$ " + Math.round(total5th+total10th).toLocaleString();
+    }
+</script>
+</body>
+</html>
